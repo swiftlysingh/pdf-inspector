@@ -7,6 +7,139 @@ version. A separate release pull request bumps the manifests with
 version and date. Earlier releases are described in their
 [GitHub releases](https://github.com/firecrawl/pdf-inspector/releases).
 
+## [Unreleased]
+
+### Fixed
+
+- A TrueType subset with no `cmap`, no glyph names and no ToUnicode that
+  comes from a core Windows font (Arial, Times New Roman, Verdana, ...) is
+  read through the Windows variant of the standard glyph order. That
+  variant leaves out the Macintosh no-break space (172) and `apple` (210)
+  and has the euro sign in the place of the currency sign, so the two
+  orders diverge from glyph 172 on, and the Macintosh order read those
+  glyphs as their neighbours: `“N/A”` as `—N/A“`, `company’s` as
+  `company‘s` and en dashes as `œ`. The font's
+  own advances choose the variant, since an accented letter advances like
+  its base letter.
+- A glyph in such a subset past the standard order that paints nothing but
+  advances reads as a space. Word justifies lines with Arial's en and em
+  spaces, which came out as U+FFFD between every word
+  (`Proposer�Legal�Name`) and sent the pages to OCR as garbled text.
+
+## [1.25.2] - 2026-09-28
+
+Changes since 1.25.1.
+
+### Fixed
+
+- A super- or subscript run is sized by its letters and digits. A sign
+  set from a symbol font a design size above them, as TeX sets the minus
+  of an exponent, took the run past the size a script may have, so an
+  exponent that reads its minus sign lost its `<sup>` markup. A run of
+  signs alone, and one whose signs are more than a quarter larger than
+  its letters and digits, are still sized by their largest glyph.
+  ([#603](https://github.com/firecrawl/pdf-inspector/pull/603))
+- The ToUnicode CMap of a subset font is no longer repaired where the font
+  shows it right as written. The repair through a `/CIDToGIDMap`, which
+  takes the CMap to be keyed by glyph index, is skipped when the CMap has
+  entries for more of the codes the map sends to other glyphs than for
+  those glyphs' indexes. A CMap keyed by code, as the specification has
+  it, was read through the map wherever the repair read a string better,
+  so a quoted word shown as one string read as other letters (`“me”` as
+  `yaYz`) and table cells lost their `%` and `$` signs. The renumbering of
+  a subset whose width array looks renumbered is skipped when the embedded
+  program, where it says what its glyphs are, reads more of the codes as
+  the CMap has them than as renumbered: a subset that kept its glyph
+  indexes read `(2)(4)` as `041061`.
+  ([#605](https://github.com/firecrawl/pdf-inspector/pull/605))
+
+## [1.25.1] - 2026-09-27
+
+Changes since 1.25.0.
+
+### Fixed
+
+- Simple fonts (Type1, TrueType, Type3) read one byte per code when their
+  ToUnicode CMap declares a two-byte codespace. A CMap written with
+  `<0000> <FFFF>` over one-byte entries, one of them spelled in four hex
+  digits (which kept the CMap two bytes wide), paired the bytes of each
+  even-length string into codes it has no entry for, so text shown as a
+  kerned run of short strings lost every two-byte string: `Income
+  Statement` read as `Iometatent`. The check for a stale ToUnicode CMap on
+  a Type1 font now judges a CMap declared this way too, and the page
+  detector counts such a font's text byte by byte as well. Composite
+  (Type0) fonts keep reading their codes as their CMap says.
+  ([#595](https://github.com/firecrawl/pdf-inspector/pull/595))
+- A Type1 font whose `/Encoding` names no base encoding (none at all, or
+  an encoding dictionary without `/BaseEncoding`) reads through the
+  built-in encoding of its embedded program, which PDF 32000-1:2008
+  (Table 114) makes the base of such a font. TeX's fonts carry their layout
+  in the program and have no `/Encoding`, so their ligatures (`efficiency`
+  read as `eciency`), curly quotes and dashes (`{` read for an en dash)
+  and math symbols (`2` read for `∈`, `f` and `g` for braces, nothing for a
+  minus sign) now read as the glyphs the program names. A ToUnicode CMap,
+  the `/Differences` and a base encoding the font names still come first.
+  A program whose encoding cannot be read, and a glyph name that does not
+  read or reads as a private code point or a lone combining mark, leave
+  their codes as they were read; a code the program leaves at `.notdef`,
+  other than the word space (code 32), has no glyph and reads as nothing,
+  except in a font where nothing else reads (no name that reads, no base
+  encoding, no blank glyphs), which reads as before.
+  ([#596](https://github.com/firecrawl/pdf-inspector/pull/596))
+- The base-14 width fallback (a standard font without `/Widths`) measures
+  the codes of a font the decoder reads without an encoding, one whose
+  `/Differences` or embedded program give only glyph names that do not
+  read (`/=`, `/;`) and that has neither a base encoding nor blank glyphs,
+  as the single-byte characters those codes read as, rather than giving
+  them no width.
+  ([#596](https://github.com/firecrawl/pdf-inspector/pull/596))
+- A string of one or two glyphs shown in a subset font whose ToUnicode
+  CMap has a repaired counterpart (rebuilt through the font's
+  `/CIDToGIDMap`, or renumbered for a renumbered subset) reads through the
+  repair, before the font's choice between the two, only when the repair
+  reads it better without counting short common words. Such a string is
+  too short for them to be evidence, and a wrong repair spells them by
+  chance: a glyph read as `a` where the CMap reads `m`, `-` or `—`, or a
+  pair read as `aT` where it reads `re`, took the repair (`engagement` read
+  as `engageaent`, `AND` as `ANa`, `Three` as `ThaTe`). Longer strings, and
+  the font's choice over its first strings, weigh every common word as
+  before.
+  ([#597](https://github.com/firecrawl/pdf-inspector/pull/597))
+
+## [1.25.0] - 2026-09-25
+
+Changes since 1.24.0.
+
+### Added
+
+- Node: `extractTextWithPositionsAsync`, the async variant of
+  `extractTextWithPositions`. It takes the same arguments and returns the
+  same items, but the extraction runs on the libuv thread pool instead of
+  the event loop, so a slow page no longer blocks the caller's process.
+  Invalid options throw when the call is made, as in the sync call, and the
+  buffer is copied before the call returns.
+  ([#592](https://github.com/firecrawl/pdf-inspector/pull/592))
+
+### Fixed
+
+- Underline and strikeout detection no longer takes quadratic time on pages
+  drawn from many thin filled rects or short strokes. Every such shape is a
+  rule candidate, and each candidate was compared with every other one
+  before anything looked at the text; a page of vector art made of about
+  200,000 thin rects and 25 text items took about 40 s. Only rules that fall
+  in the underline window or strike band of a text item are classified now,
+  with every rule still counted in the repetition checks, so the marks are
+  unchanged and that page takes under 0.5 s. `extractTextWithPositions` and
+  the Markdown extraction paths both run this pass.
+  ([#592](https://github.com/firecrawl/pdf-inspector/pull/592))
+- The `@firecrawl/pdf-inspector-linux-x64-gnu` Node binary loads on glibc
+  2.17 and later again. Since 1.13.0 it was built on the release runner's own
+  glibc and required GLIBC_2.35, so it failed with `ERR_DLOPEN_FAILED` on
+  Amazon Linux 2023 (the managed AWS Lambda Node runtimes), RHEL 9 and
+  Debian 11. It is now cross-built like the arm64 gnu binary, and the
+  release checks every gnu binary's glibc floor before publishing.
+  ([#586](https://github.com/firecrawl/pdf-inspector/pull/586))
+
 ## [1.24.0] - 2026-09-22
 
 Changes since 1.23.0.
