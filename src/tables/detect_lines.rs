@@ -2147,6 +2147,7 @@ mod tests {
             render_mode: None,
             is_underline: false,
             is_strikeout: false,
+            layout_strikeout: false,
             rotation: 0.0,
             advance_known: true,
             item_type: ItemType::Text,
@@ -3241,7 +3242,7 @@ mod tests {
 
     #[test]
     fn test_dense_row_hypothesis_requires_numeric_body_evidence() {
-        let lines = vec![
+        let lines = [
             make_hline(520.0, 80.0, 520.0, 1),
             make_hline(490.0, 80.0, 520.0, 1),
             make_hline(460.0, 80.0, 520.0, 1),
@@ -3322,7 +3323,7 @@ mod tests {
 
     #[test]
     fn test_fragmented_row_counts_distinct_anchor_columns() {
-        let items = vec![
+        let items = [
             make_item("left", 100.0, 500.0, 1),
             make_item("fragment", 133.0, 500.0, 1),
             make_item("right", 300.0, 500.0, 1),

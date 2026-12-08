@@ -3904,7 +3904,7 @@ mod tests {
         let mut doc = doc;
         let page_id = *doc.get_pages().get(&1).unwrap();
         let fonts = doc.get_page_fonts(page_id).unwrap();
-        let font = (*fonts.get(&b"F2".to_vec()).expect("F2")).clone();
+        let font = (*fonts.get(b"F2".as_slice()).expect("F2")).clone();
         let names = vec![
             (0x41_u8, "g1".to_string()),
             (0x42, "g2".to_string()),
@@ -4268,7 +4268,7 @@ mod tests {
         let doc = Document::load("tests/fixtures/ligature_glyph_names.pdf").unwrap();
         let page_id = *doc.get_pages().get(&1).unwrap();
         let fonts = doc.get_page_fonts(page_id).unwrap();
-        let fixture = (*fonts.get(&b"F1".to_vec()).expect("F1")).clone();
+        let fixture = (*fonts.get(b"F1".as_slice()).expect("F1")).clone();
         let descriptor = resolve_dict(&doc, fixture.get(b"FontDescriptor").unwrap()).unwrap();
         let program_ref = descriptor
             .get(b"FontFile2")

@@ -341,6 +341,7 @@ fn split_merged_numbers(item: &TextItem, col_boundaries: &[f32]) -> Vec<TextItem
             render_mode: item.render_mode,
             is_underline: item.is_underline,
             is_strikeout: item.is_strikeout,
+            layout_strikeout: item.layout_strikeout,
             rotation: item.rotation,
             advance_known: item.advance_known,
             item_type: item.item_type.clone(),
@@ -374,6 +375,7 @@ fn split_merged_numbers(item: &TextItem, col_boundaries: &[f32]) -> Vec<TextItem
             render_mode: item.render_mode,
             is_underline: item.is_underline,
             is_strikeout: item.is_strikeout,
+            layout_strikeout: item.layout_strikeout,
             rotation: item.rotation,
             advance_known: item.advance_known,
             item_type: item.item_type.clone(),
@@ -1660,6 +1662,7 @@ mod tests {
             render_mode: None,
             is_underline: false,
             is_strikeout: false,
+            layout_strikeout: false,
             rotation: 0.0,
             advance_known: true,
             item_type: ItemType::Text,
@@ -1690,6 +1693,7 @@ mod tests {
             render_mode: None,
             is_underline: false,
             is_strikeout: false,
+            layout_strikeout: false,
             rotation: 0.0,
             advance_known: true,
             item_type: ItemType::Text,
@@ -2343,12 +2347,12 @@ mod tests {
 
     #[test]
     fn test_large_data_table_not_rejected() {
-        let mut items = Vec::new();
-        // Header row
-        items.push(make_item("Temp", 100.0, 800.0, 8.0));
-        items.push(make_item("Pressure", 200.0, 800.0, 8.0));
-        items.push(make_item("Volume", 300.0, 800.0, 8.0));
-        items.push(make_item("Enthalpy", 400.0, 800.0, 8.0));
+        let mut items = vec![
+            make_item("Temp", 100.0, 800.0, 8.0),
+            make_item("Pressure", 200.0, 800.0, 8.0),
+            make_item("Volume", 300.0, 800.0, 8.0),
+            make_item("Enthalpy", 400.0, 800.0, 8.0),
+        ];
 
         // 49 data rows
         for i in 1..50 {

@@ -3127,6 +3127,7 @@ mod tests {
             render_mode: None,
             is_underline: false,
             is_strikeout: false,
+            layout_strikeout: false,
             rotation: 0.0,
             advance_known: true,
             item_type: ItemType::Text,
@@ -3885,6 +3886,7 @@ mod tests {
                     render_mode: None,
                     is_underline: false,
                     is_strikeout: false,
+                    layout_strikeout: false,
                     rotation: 0.0,
                     advance_known: true,
                     item_type: ItemType::Text,
@@ -4118,7 +4120,7 @@ mod tests {
 
     #[test]
     fn is_list_marker_column_detects_bullets() {
-        let items = vec![
+        let items = [
             make_item(1, 90.0, 100.0, "●"),
             make_item(1, 90.0, 114.0, "●"),
             make_item(1, 90.0, 128.0, "●"),
@@ -4131,7 +4133,7 @@ mod tests {
 
     #[test]
     fn is_list_marker_column_rejects_prose() {
-        let items = vec![
+        let items = [
             make_item(1, 30.0, 100.0, "Regular prose line"),
             make_item(1, 30.0, 114.0, "Another sentence"),
             make_item(1, 30.0, 128.0, "Third line"),
