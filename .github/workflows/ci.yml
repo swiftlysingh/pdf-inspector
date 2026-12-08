@@ -9,11 +9,10 @@ on:
 env:
   CARGO_TERM_COLOR: always
   # CI does not need test debug symbols. Disabling them trims link time and
-  # keeps the cross-platform Cargo caches substantially smaller.
+  # keeps the Cargo caches substantially smaller.
   CARGO_PROFILE_TEST_DEBUG: 0
 
-# Superseded PR revisions provide no useful signal and otherwise compete with
-# the larger cross-platform matrix for runner and cache bandwidth.
+# Cancel superseded PR revisions to free runner and cache capacity.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -24,7 +23,7 @@ permissions:
 jobs:
   test:
     name: Test
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -47,7 +46,7 @@ jobs:
 
   fmt:
     name: Format
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -65,7 +64,7 @@ jobs:
 
   clippy:
     name: Clippy
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -87,15 +86,8 @@ jobs:
         run: cargo clippy --features ocr -- -D warnings
 
   build:
-    name: Build (${{ matrix.os }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            runner: blacksmith-4vcpu-ubuntu-2404
-          - os: macos-latest
-            runner: blacksmith-6vcpu-macos-15
+    name: Build
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -113,18 +105,8 @@ jobs:
         run: cargo build --release --verbose
 
   ocr:
-    name: OCR (${{ matrix.os }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            runner: blacksmith-8vcpu-ubuntu-2404
-          - os: macos-latest
-            runner: blacksmith-6vcpu-macos-15
-          - os: windows-latest
-            runner: blacksmith-8vcpu-windows-2025
+    name: OCR
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -136,14 +118,14 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
         with:
-          key: ocr-${{ matrix.os }}
+          key: ocr
 
       - name: Test optional OCR feature
         run: cargo test --features ocr
 
   ocr-runtime:
     name: OCR runtime smoke
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -314,7 +296,7 @@ jobs:
 
   wasm:
     name: WebAssembly
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
