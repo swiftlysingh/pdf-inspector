@@ -1376,7 +1376,6 @@ fn an_inline_image_s_named_colour_space_is_resolved_in_the_resources() {
 /// whose own resources answer is masked once and kept.
 #[test]
 fn a_form_taking_a_colour_space_from_its_invoker_is_masked_at_each_invocation() {
-    use lopdf::dictionary;
     // Two gray samples, or six RGB ones: read as gray, the data ends at
     // the `EI` among the bytes and the text after it is shown; read as
     // RGB, the data runs on to the `BT`, and the text is data through

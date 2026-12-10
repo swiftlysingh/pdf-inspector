@@ -1088,7 +1088,7 @@ mod tests {
 
         let count = recover_referenced_bboxes_in_object_streams(&mut doc);
         assert_eq!(count, 4);
-        let extent = i64::from(UNCLIPPED_FORM_BBOX_EXTENT);
+        let extent = UNCLIPPED_FORM_BBOX_EXTENT;
         let recovered: Vec<i64> = doc
             .get_object((7, 0))
             .unwrap()

@@ -1832,6 +1832,7 @@ mod tests {
             render_mode: None,
             is_underline: false,
             is_strikeout: false,
+            layout_strikeout: false,
             rotation: 0.0,
             advance_known: true,
             item_type: crate::types::ItemType::Text,
@@ -2115,7 +2116,7 @@ mod tests {
 
     #[test]
     fn test_struct_role_heading_levels() {
-        let mcids = vec![
+        let mcids = [
             (StructRole::H1, "Title"),
             (StructRole::H2, "Section"),
             (StructRole::H3, "Subsection"),
@@ -2661,10 +2662,9 @@ mod tests {
         // 5 tagged P.
         let mut lines = Vec::new();
         let mut page_roles = HashMap::new();
-        let mut mcid = 0i64;
 
-        for i in 0..30 {
-            let mut item = make_item(&format!("Line {i}"), 1, Some(mcid));
+        for i in 0i64..30 {
+            let mut item = make_item(&format!("Line {i}"), 1, Some(i));
             item.y = 700.0 - (i as f32 * 15.0);
             lines.push(make_line(vec![item]));
 
@@ -2675,8 +2675,7 @@ mod tests {
             } else {
                 StructRole::P
             };
-            page_roles.insert(mcid, role);
-            mcid += 1;
+            page_roles.insert(i, role);
         }
 
         let mut roles = HashMap::new();
@@ -2702,10 +2701,9 @@ mod tests {
         // Normal document: a few headings, mostly body text
         let mut lines = Vec::new();
         let mut page_roles = HashMap::new();
-        let mut mcid = 0i64;
 
-        for i in 0..50 {
-            let mut item = make_item(&format!("Line {i}"), 1, Some(mcid));
+        for i in 0i64..50 {
+            let mut item = make_item(&format!("Line {i}"), 1, Some(i));
             item.y = 700.0 - (i as f32 * 14.0);
             lines.push(make_line(vec![item]));
 
@@ -2714,8 +2712,7 @@ mod tests {
             } else {
                 StructRole::P
             };
-            page_roles.insert(mcid, role);
-            mcid += 1;
+            page_roles.insert(i, role);
         }
 
         let mut roles = HashMap::new();

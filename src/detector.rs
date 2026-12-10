@@ -1453,7 +1453,7 @@ fn page_has_identity_h_no_tounicode(doc: &Document, page_id: ObjectId) -> bool {
                 has_undecodable_identity_h = true;
             }
             Some(b"Type3") => {
-                // Type3 fonts are handled separately by page_has_only_type3_fonts;
+                // Type3 fonts are handled separately by used_fonts_are_only_type3;
                 // don't count them as decodable here.
             }
             _ => {
@@ -1579,44 +1579,6 @@ fn embedded_font_has_cmap(doc: &Document, font_ref: lopdf::ObjectId) -> bool {
     false
 }
 
-/// Returns true if every font on the page is Type3 (no normal text fonts).
-/// Type3 fonts render glyphs as custom drawings/bitmaps. Without a ToUnicode
-/// CMap, character codes can't be mapped to Unicode — the page needs OCR.
-///
-/// NOTE: Resource-based check. Superseded by `used_fonts_are_only_type3`.
-/// Kept for existing unit tests.
-#[cfg(test)]
-fn page_has_only_type3_fonts(doc: &Document, page_id: ObjectId) -> bool {
-    let fonts = match doc.get_page_fonts(page_id) {
-        Ok(f) => f,
-        Err(_) => return false,
-    };
-    if fonts.is_empty() {
-        return false;
-    }
-    let mut has_type3 = false;
-    for font_dict in fonts.values() {
-        let subtype = font_dict
-            .get(b"Subtype")
-            .ok()
-            .and_then(|o| o.as_name().ok());
-        if subtype == Some(b"Type3") {
-            // Type3 with a ToUnicode CMap can still produce usable text
-            if font_dict.get(b"ToUnicode").is_ok() {
-                return false;
-            }
-            has_type3 = true;
-        } else {
-            // Has a non-Type3 font — page has real text fonts
-            return false;
-        }
-    }
-    if has_type3 {
-        log::debug!("page has only Type3 fonts without ToUnicode — text is undecodable");
-    }
-    has_type3
-}
-
 /// Check if the page has at least one font that can produce decodable Unicode text.
 ///
 /// Returns true when any font on the page has:
@@ -1716,8 +1678,7 @@ fn used_fonts_have_identity_h_no_tounicode(
 
 /// Usage-based check: are ALL used fonts Type3 without ToUnicode?
 ///
-/// Unlike `page_has_only_type3_fonts`, this only considers fonts actually referenced
-/// by Tf operators (P1 fix) and includes Form XObject fonts (P2 fix).
+/// Considers fonts referenced by Tf operators, including Form XObject fonts.
 fn used_fonts_are_only_type3(
     used_font_ids: &HashSet<ObjectId>,
     font_map: &HashMap<ObjectId, FontInfo>,
@@ -3023,7 +2984,6 @@ mod tests {
 
         // Normal doc: low text ops — doesn't qualify at all
         let text_ops = 300u32;
-        let font_changes = 50u32;
         assert!(text_ops < 1500);
     }
 
@@ -3417,8 +3377,8 @@ mod tests {
         let mut fonts = HashSet::new();
         let content = b"BT /F1 12 Tf (Hello) Tj /F2 10 Tf (World) Tj ET";
         scan_content_for_text_operators(content, &mut uchars, &mut fonts);
-        assert!(fonts.contains(&b"F1".to_vec()), "should collect F1");
-        assert!(fonts.contains(&b"F2".to_vec()), "should collect F2");
+        assert!(fonts.contains(b"F1".as_slice()), "should collect F1");
+        assert!(fonts.contains(b"F2".as_slice()), "should collect F2");
         assert_eq!(fonts.len(), 2);
     }
 

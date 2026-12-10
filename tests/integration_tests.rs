@@ -356,6 +356,7 @@ fn make_text_item(text: &str, x: f32, y: f32, font_size: f32, page: u32) -> Text
         render_mode: None,
         is_underline: false,
         is_strikeout: false,
+        layout_strikeout: false,
         rotation: 0.0,
         advance_known: true,
         item_type: ItemType::Text,
@@ -394,6 +395,7 @@ fn make_text_item_with_font(
         render_mode: None,
         is_underline: false,
         is_strikeout: false,
+        layout_strikeout: false,
         rotation: 0.0,
         advance_known: true,
         item_type: ItemType::Text,
@@ -437,13 +439,6 @@ fn test_pdf_type_equality() {
     assert_eq!(PdfType::ImageBased, PdfType::ImageBased);
     assert_eq!(PdfType::Mixed, PdfType::Mixed);
     assert_ne!(PdfType::TextBased, PdfType::Scanned);
-}
-
-#[test]
-fn test_pdf_type_clone() {
-    let original = PdfType::TextBased;
-    let cloned = original.clone();
-    assert_eq!(original, cloned);
 }
 
 #[test]
@@ -932,7 +927,7 @@ fn test_numbered_list_variations() {
     let lists = ["1. First", "2) Second", "10. Tenth"];
     for item in &lists {
         let md = to_markdown(item, MarkdownOptions::default());
-        assert!(md.trim().len() > 0, "Failed for: {}", item);
+        assert!(!md.trim().is_empty(), "Failed for: {}", item);
     }
 }
 
@@ -1195,10 +1190,10 @@ fn test_valid_pdf_header_not_rejected() {
     // it should fail with Parse or InvalidStructure instead.
     let truncated_pdf = b"%PDF-1.4\ntruncated content";
     let result = pdf_inspector::process_pdf_mem(truncated_pdf);
-    match result {
-        Err(PdfError::NotAPdf(_)) => panic!("Valid PDF header should not be rejected as NotAPdf"),
-        _ => {} // Parse or InvalidStructure is fine
-    }
+    assert!(
+        !matches!(result, Err(PdfError::NotAPdf(_))),
+        "Valid PDF header should not be rejected as NotAPdf"
+    );
 }
 
 #[test]
@@ -1207,12 +1202,10 @@ fn test_bom_prefixed_pdf_header_not_rejected() {
     let mut bom_pdf = vec![0xEF, 0xBB, 0xBF];
     bom_pdf.extend_from_slice(b"%PDF-1.7\ntruncated");
     let result = pdf_inspector::process_pdf_mem(&bom_pdf);
-    match result {
-        Err(PdfError::NotAPdf(_)) => {
-            panic!("BOM-prefixed PDF header should not be rejected as NotAPdf")
-        }
-        _ => {} // Parse or InvalidStructure is fine
-    }
+    assert!(
+        !matches!(result, Err(PdfError::NotAPdf(_))),
+        "BOM-prefixed PDF header should not be rejected as NotAPdf"
+    );
 }
 
 #[test]
